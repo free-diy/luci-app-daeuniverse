@@ -18,8 +18,10 @@ def prepare(action_dir):
 RUN set -eu; \
     export UPSTREAM_URL="https://downloads.openwrt.org"; \
     printf "dns_timeout = 15\nconnect_timeout = 15\nread_timeout = 60\ntries = 5\nwaitretry = 5\nretry_connrefused = on\nretry_on_host_error = on\nretry_on_http_error = 429,500,502,503,504\ncontinue = on\n" > ~/.wgetrc; \
-    if [ -f setup.sh ]; then bash setup.sh; rm -f setup.sh; fi; \
-    test -x scripts/feeds
+    if [ ! -x scripts/feeds ]; then bash setup.sh; fi; \
+    test -x scripts/feeds; \
+    test -f feeds.conf.default; \
+    rm -f setup.sh
 
 '''
     dockerfile.write_text(original.replace("ENTRYPOINT ", layer + "ENTRYPOINT ", 1))
