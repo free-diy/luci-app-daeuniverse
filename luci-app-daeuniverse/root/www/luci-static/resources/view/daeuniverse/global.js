@@ -4,6 +4,7 @@
 'require ui';
 'require uci';
 'require daeuniverse.common as daeu';
+'require daeuniverse.dashprofiles as dash';
 
 return view.extend({
 	load: function() {
@@ -79,10 +80,11 @@ return view.extend({
 		o.default = '0';
 
 		layoutOptions.push(o);
-		o = s.option(form.DummyValue, '_dashboard', _('Dashboard Type'));
-		o.renderWidget = function() {
-			return E('a', { 'href': L.url('admin/services/daeuniverse/dashboard') }, _('Dashboard'));
-		};
+		o = s.option(form.ListValue, 'dashboard', _('Dashboard Type'), _('Select the active web dashboard.'));
+		o.value('none', _('None'));
+		dash.order.forEach(function(k) { o.value(k, dash.profiles[k].label()); });
+		o.default = 'doona';
+		layoutOptions.push(o);
 		var self = this;
 		var entryOption = initialCore === 'dae' ? 'dae_config_file' : 'honk_config_file';
 		var defaultEntry = initialCore === 'dae'
@@ -269,6 +271,7 @@ return view.extend({
 		var sections = uci.sections('daeuniverse', 'daeuniverse');
 		var sid = (sections && sections[0]) ? sections[0]['.name'] : '@daeuniverse[0]';
 		var oldCore = uci.get('daeuniverse', sid, 'core') || 'honk';
+		var oldDashboard = uci.get('daeuniverse', sid, 'dashboard') || 'doona';
 		var selectedCore = (this._coreOption && this._coreOption.formvalue(sid)) || oldCore;
 		var self = this;
 
@@ -284,6 +287,15 @@ return view.extend({
 
 		return preCheck.then(function() {
 			return self.handleSave(ev);
+		}).then(function() {
+			var newDashboard = uci.get('daeuniverse', sid, 'dashboard') || 'doona';
+			var newCore = uci.get('daeuniverse', sid, 'core') || 'honk';
+
+			if (newDashboard !== oldDashboard || newCore !== oldCore)
+				return daeu.switchDashboardAndWait(newDashboard, true, newCore).then(function(res) {
+					if (res && res.pending)
+						daeu.showNotification(null, E('p', _('Saved, but the panel files are not installed yet — download the panel first.')), 'warning');
+				});
 		}).then(function() {
 			var newEnabled = uci.get('daeuniverse', sid, 'enabled') || '0';
 
